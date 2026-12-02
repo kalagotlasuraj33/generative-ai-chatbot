@@ -51,3 +51,12 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helveti
 .greeting-line{font-size:clamp(31px,4vw,42px)!important;letter-spacing:-1.2px!important}
 .profile-menu{border:0;background:transparent;color:var(--muted);letter-spacing:1px;cursor:pointer;padding:6px}
 @media(max-width:520px){.entry-content{padding:35px 0}.entry-content h1{font-size:37px}.entry-screen{padding:24px 22px 18px}}
+
+.auth-message{min-height:16px;color:#9b493e;font-size:12px;margin:2px 0}
+.auth-mode-button{border:0;background:transparent;color:#80634d;font-size:12px;font-weight:600;padding:9px;cursor:pointer}
+.provider-field{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:600;margin:12px 0}
+.provider-field input,.provider-field select{height:39px;border:1px solid var(--line);border-radius:5px;background:var(--surface);color:var(--text);padding:0 10px;font-size:12px;min-width:0}
+.provider-actions{display:flex;gap:8px}
+.provider-actions button{border:0;border-radius:5px;background:var(--accent);color:white;padding:9px 14px;font-size:11px;cursor:pointer}
+.provider-actions #removeProvider{background:var(--surface-soft);border:1px solid var(--line);color:var(--text)}
+.provider-status{font-size:11px;color:var(--muted);margin:10px 0 0}
