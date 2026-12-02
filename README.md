@@ -1,70 +1,37 @@
 # Nexora AI Chat
 
-A responsive multi-provider AI workspace built with **FastAPI**, **Supabase Auth**, encrypted server-side credential storage, and vanilla **HTML, CSS, and JavaScript**.
+A responsive multi-provider AI workspace built with **FastAPI** and vanilla **HTML, CSS, and JavaScript**.
 
 ## Features
-- Supabase email/password sign-up, sign-in, persistent sessions, and sign-out
-- Bring your own API key: Google Gemini, OpenAI, Anthropic Claude, or another OpenAI-compatible endpoint
-- API keys are encrypted with Fernet before storage and are never returned to the browser
-- Provider selection and encrypted credentials persist with the user's Supabase account
-- Multiple conversations, browser-local chat history, theme/accent preferences, and responsive UI
-- Backend verifies Supabase access tokens before reading or changing account credentials
+- Simple welcome screen: enter your name, choose an AI provider, and paste an API key. No account, email, password, or login required.
+- Bring your own API key: Google Gemini, OpenAI, Anthropic Claude, or another OpenAI-compatible endpoint.
+- Name, provider settings, and API key are remembered in the current browser using local storage.
+- Multiple conversations, browser-local chat history, theme/accent preferences, and responsive UI.
+- API keys are sent to the FastAPI backend only when a chat request is made; they are not saved in the server database.
+
+## Important API-key storage note
+This no-account mode stores the API key in browser local storage so it can be reused between visits. Anyone with access to the same browser profile or browser developer tools may be able to retrieve it. Use this only on a trusted, personal device. Do not save a personal API key on a shared/public computer. For stronger account-based encrypted storage, an authenticated design is required.
 
 ## Architecture
-Browser (Supabase Auth JS) → FastAPI (validates Supabase session) → encrypted credential row in Supabase Postgres → selected provider API.
+Browser (local profile and provider settings) → FastAPI chat endpoint → selected provider API.
 
-The Supabase service-role secret and encryption key are backend-only. The browser receives only the Supabase publishable key.
-
-## Required environment variables
-| Variable | Purpose |
-|---|---|
-| `SUPABASE_URL` | Nexora Supabase project URL |
-| `SUPABASE_PUBLISHABLE_KEY` | Public Supabase publishable key used by the browser |
-| `SUPABASE_SERVICE_ROLE_KEY` | Server-only Supabase secret key for database access |
-| `NEXORA_CREDENTIAL_ENCRYPTION_KEY` | Server-only Fernet key used to encrypt saved provider API keys |
-
-Optional legacy Gemini variables remain in `.env.example`, but authenticated chat uses the provider configured by each user.
+The backend does not persist user API keys. Use HTTPS in any deployed environment so API keys are protected in transit.
 
 ## GitHub Codespaces setup
-1. Pull the latest `main` branch and install dependencies:
-   ```bash
-   git pull --ff-only origin main
-   python -m pip install -r requirements.txt
-   ```
-2. Add these as **Codespaces secrets** in GitHub repository Settings → Secrets and variables → Codespaces:
-   - `SUPABASE_SERVICE_ROLE_KEY` — your Supabase server-side secret key
-   - `NEXORA_CREDENTIAL_ENCRYPTION_KEY` — a Fernet key generated for this deployment
-3. Add these as Codespaces environment variables (or local `.env` values):
-   - `SUPABASE_URL=https://xfubbfyzrhbrvekhmpht.supabase.co`
-   - `SUPABASE_PUBLISHABLE_KEY` — the project's publishable key
-4. Restart the Codespace after changing secrets so the environment is refreshed.
-5. Run:
-   ```bash
-   uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
-   ```
-6. Open forwarded port 8000. Sign up with an email/password, then open Settings → AI provider and save your own provider/model/API key.
+1. Pull the latest main branch and install dependencies with: git pull --ff-only origin main && python -m pip install -r requirements.txt
+2. No Supabase secrets or database setup are required for this no-login version.
+3. Run the app with: uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+4. Open forwarded port 8000, enter your name, select your provider, and paste your API key.
 
-Never commit `.env`, service secrets, encryption keys, or provider API keys. Do not change the encryption key after users have saved credentials unless you first decrypt and re-encrypt every stored key; otherwise existing credentials cannot be recovered.
-
-## Supabase Auth
-Email/password authentication is managed by Supabase Auth. If email confirmation is enabled in the Supabase dashboard, new users must confirm their email before their first sign-in. Keep confirmation enabled for public production deployments and configure a trusted email provider.
-
-The table migration is in `supabase/migrations/202612020001_user_ai_credentials.sql`. Row-level security is enabled and direct access by anon/authenticated roles is revoked. Only the backend service role accesses the table; stored API keys are Fernet-encrypted before insertion.
+Never commit API keys or .env files.
 
 ## API
-- `GET /api/config`: returns only the Supabase URL and publishable key.
-- `GET /api/health`: basic app health.
-- `GET /api/provider`: returns provider/model metadata, never the saved API key.
-- `PUT /api/provider`: validates and stores an encrypted provider key.
-- `DELETE /api/provider`: removes the saved provider key.
-- `POST /api/chat`: requires a valid Supabase bearer token and uses the user's saved provider.
+- GET /api/health: basic app health.
+- POST /api/chat: accepts provider, model, API key, optional custom base URL, and conversation messages; calls the selected provider without storing the key.
 
-Supported providers: `gemini`, `openai`, `anthropic`, and `openai_compatible`. For custom compatible APIs, use an HTTPS base URL.
+Supported providers: gemini, openai, anthropic, and openai_compatible. For custom compatible APIs, use an HTTPS base URL.
 
 ## Tests
-```bash
-python -m pip install pytest
-pytest -q
-```
+Run pytest -q after installing pytest.
 
-Before public production launch, add rate limiting/quotas, audit logging, robust provider-key validation, CSRF/CSP/security headers, and persistent server-side conversation storage.
+Before public production launch, add rate limiting/quotas, request-size limits, robust provider-key validation, security headers, and abuse protection.
