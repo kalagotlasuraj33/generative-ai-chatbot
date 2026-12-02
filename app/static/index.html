@@ -18,18 +18,25 @@
     <form class="entry-form" id="entryForm">
       <label for="entryName">Your name</label>
       <input id="entryName" name="name" type="text" maxlength="40" placeholder="How should we call you?" autocomplete="name" required>
-      <label for="entryEmail">Email address</label>
-      <input id="entryEmail" name="email" type="email" placeholder="you@example.com" autocomplete="email" required>
-      <label for="entryPassword">Password</label>
-      <input id="entryPassword" name="password" type="password" minlength="8" placeholder="At least 8 characters" autocomplete="current-password" required>
-      <p id="authMessage" class="auth-message" role="status"></p>
-      <button class="auth-mode-button" id="resendVerification" type="button" hidden>Resend verification email</button>
-      <button class="entry-submit" id="authSubmit" type="submit">Sign in to Nexora <span>→</span></button>
-      <button class="auth-mode-button" id="authModeButton" type="button">New to Nexora? Create an account</button>
+      <label for="entryProvider">AI provider</label>
+      <select id="entryProvider" name="provider">
+        <option value="gemini">Google Gemini</option>
+        <option value="openai">OpenAI</option>
+        <option value="anthropic">Anthropic Claude</option>
+        <option value="openai_compatible">Other OpenAI-compatible API</option>
+      </select>
+      <label for="entryApiKey">API key</label>
+      <input id="entryApiKey" name="apiKey" type="password" autocomplete="off" placeholder="Paste your API key" required>
+      <div id="entryCustomFields" hidden>
+        <label for="entryModel">Model name</label>
+        <input id="entryModel" type="text" placeholder="Enter the model name">
+        <label for="entryBaseUrl">API base URL</label>
+        <input id="entryBaseUrl" type="url" placeholder="https://api.example.com/v1">
+      </div>
+      <p id="entryMessage" class="auth-message" role="status"></p>
+      <button class="entry-submit" id="entrySubmit" type="submit">Continue to Nexora <span>→</span></button>
     </form>
-    <div class="entry-divider"><span>OR</span></div>
-    <button class="guest-button" id="exploreButton" type="button">Explore Nexora without signing in</button>
-    <p class="entry-footnote">Your account keeps your provider settings secure between visits.</p>
+    <p class="entry-footnote">Your name and provider settings are remembered on this browser. Avoid saving keys on shared devices.</p>
   </div>
   <div class="entry-bottom">NEXORA AI <span>·</span> MADE FOR CURIOUS MINDS</div>
 </section>
@@ -49,12 +56,12 @@
       <button class="nav-item settings-nav" id="settingsButton"><span class="nav-icon">⚙</span> Settings</button>
     </nav>
     <div class="sidebar-note"><span class="note-mark">✳</span><div><strong>A little space for big ideas.</strong><small>Make room for your next thought.</small></div></div>
-    <div class="sidebar-bottom"><div class="profile-avatar" id="profileAvatar">G</div><div class="profile-copy"><strong id="profileName">Guest</strong><span id="profileStatus">Exploring Nexora</span></div><button class="profile-menu" id="profileMenu" type="button" title="Sign out">•••</button></div>
+    <div class="sidebar-bottom"><div class="profile-avatar" id="profileAvatar">N</div><div class="profile-copy"><strong id="profileName">Nexora user</strong><span id="profileStatus">Personal workspace</span></div><button class="profile-menu" id="profileMenu" type="button" title="Settings">•••</button></div>
   </aside>
   <main class="main-panel">
     <header class="topbar">
       <div class="topbar-left"><button class="icon-button menu-button" id="openSidebar" aria-label="Open sidebar">☰</button><div class="breadcrumb"><span>Workspace</span><span class="breadcrumb-slash">/</span><strong id="currentChatTitle">New conversation</strong></div></div>
-      <div class="topbar-right"><span class="model-indicator"><span class="model-dot"></span> Gemini 2.5 Flash</span><button class="top-settings" id="topSettingsButton" aria-label="Open settings">⚙</button></div>
+      <div class="topbar-right"><span class="model-indicator"><span class="model-dot"></span><span id="modelIndicator">AI connected</span></span><button class="top-settings" id="topSettingsButton" aria-label="Open settings">⚙</button></div>
     </header>
     <section class="chat-scroll-area" id="chatScrollArea">
       <div class="welcome-screen" id="welcomeScreen">
@@ -89,15 +96,14 @@
       <div class="settings-content">
         <div class="settings-group"><h3>Appearance</h3><p>Choose how Nexora looks on this device.</p><label class="setting-row" for="themeSelect"><span><strong>Theme</strong><small>Switch between light and dark mode</small></span><select id="themeSelect"><option value="light">Light</option><option value="dark">Dark</option></select></label></div>
         <div class="settings-group"><h3>Accent colour</h3><p>A subtle detail to make the workspace yours.</p><div class="accent-options"><button class="accent-choice selected" data-accent="walnut" type="button"><span class="accent-swatch walnut"></span> Walnut</button><button class="accent-choice" data-accent="olive" type="button"><span class="accent-swatch olive"></span> Olive</button><button class="accent-choice" data-accent="ink" type="button"><span class="accent-swatch ink"></span> Ink</button></div></div>
-        <div class="settings-group provider-settings"><h3>AI provider</h3><p>Connect your own API key. Nexora encrypts it on the server and never displays it again.</p><label class="provider-field">Provider<select id="providerSelect"><option value="gemini">Google Gemini</option><option value="openai">OpenAI</option><option value="anthropic">Anthropic Claude</option><option value="openai_compatible">Other OpenAI-compatible API</option></select></label><label class="provider-field">Model<input id="providerModel" type="text" placeholder="e.g. gemini-2.5-flash"></label><label class="provider-field" id="baseUrlField" hidden>API base URL<input id="providerBaseUrl" type="url" placeholder="https://api.example.com/v1"></label><label class="provider-field">API key<input id="providerApiKey" type="password" autocomplete="off" placeholder="Paste your provider API key"></label><div class="provider-actions"><button id="saveProvider" type="button">Save provider</button><button id="removeProvider" type="button">Remove</button></div><p id="providerStatus" class="provider-status" role="status">Sign in to configure your provider.</p></div>
+        <div class="settings-group provider-settings"><h3>AI provider</h3><p>Your API key is saved in this browser and sent to the provider through the Nexora server when you chat.</p><label class="provider-field">Provider<select id="providerSelect"><option value="gemini">Google Gemini</option><option value="openai">OpenAI</option><option value="anthropic">Anthropic Claude</option><option value="openai_compatible">Other OpenAI-compatible API</option></select></label><label class="provider-field">Model<input id="providerModel" type="text" placeholder="Model name"></label><label class="provider-field" id="baseUrlField" hidden>API base URL<input id="providerBaseUrl" type="url" placeholder="https://api.example.com/v1"></label><label class="provider-field">API key<input id="providerApiKey" type="password" autocomplete="off" placeholder="Saved on this browser · leave blank to keep"></label><div class="provider-actions"><button id="saveProvider" type="button">Save provider</button><button id="removeProvider" type="button">Remove key</button></div><p id="providerStatus" class="provider-status" role="status">Your provider is ready.</p></div>
         <div class="settings-group"><h3>Keyboard shortcuts</h3><div class="shortcut-row"><span>New conversation</span><kbd>Ctrl K</kbd></div><div class="shortcut-row"><span>Send message</span><kbd>Enter</kbd></div><div class="shortcut-row"><span>New line</span><kbd>Shift Enter</kbd></div></div>
       </div>
     </div>
-    <footer class="settings-footer"><span>Your preferences are saved on this device.</span><button id="doneSettings" type="button">Done</button></footer>
+    <footer class="settings-footer"><span>Preferences are saved on this device.</span><button id="doneSettings" type="button">Done</button></footer>
   </section>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/static/app.js" defer></script>
 </body>
 </html>
