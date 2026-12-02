@@ -14,6 +14,10 @@ let sending = false;
 let toastTimer;
 let preferences = loadPreferences();
 let profile = loadProfile();
+let supabaseClient = null;
+let authSession = null;
+let authMode = 'signin';
+let supabaseConfig = null;
 
 function loadChats() {
   try { const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); return Array.isArray(data) ? data.filter(c => c && typeof c.id === 'string' && Array.isArray(c.messages)) : []; }
@@ -124,18 +128,19 @@ function startWorkspace(nextProfile) {
   if(!activeChatId) newChat(); else render();
 }
 function closeSidebar(){ui.sidebar.classList.remove('open');ui.backdrop.classList.remove('visible');}
-function openSettings(){ui.settings.hidden=false;applyPreferences();$('#closeSettings').focus();}
+function openSettings(){ui.settings.hidden=false;applyPreferences();loadProviderSettings();$('#closeSettings').focus();}
 function closeSettings(){ui.settings.hidden=true;}
 function setSending(value){sending=value;ui.send.disabled=value;ui.input.disabled=value;}
 function resizeInput(){ui.input.style.height='auto';ui.input.style.height=`${Math.min(ui.input.scrollHeight,170)}px`;}
 async function sendMessage(raw) {
+  if(!authSession){showToast('Sign in to connect your AI provider and start chatting.');openEntryScreen();return;}
   const content=raw.trim();if(!content||sending)return;if(!activeChatId)newChat();
   const chat=activeChat();chat.messages.push({role:'user',content});
   if(chat.messages.length===1)chat.title=content.length>36?content.slice(0,36)+'…':content;
   chat.updatedAt=Date.now();saveChats();ui.welcome.hidden=true;ui.title.textContent=chat.title;renderSidebar();
   appendMessage('user',content);ui.input.value='';resizeInput();setSending(true);showTyping();
   try {
-    const response=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:chat.messages.slice(-20)})});
+    const response=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+authSession.access_token},body:JSON.stringify({messages:chat.messages.slice(-20)})});
     const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.detail||`Request failed (${response.status}).`);
     if(typeof data.reply!=='string'||!data.reply.trim())throw new Error('The AI returned an empty response.');
     chat.messages.push({role:'assistant',content:data.reply});chat.updatedAt=Date.now();saveChats();
@@ -161,12 +166,81 @@ document.querySelectorAll('[data-prompt]').forEach(button=>button.addEventListen
 document.querySelectorAll('[data-static-tab]').forEach(button=>button.addEventListener('click',()=>showToast('More personalization options are coming soon.')));
 $('#homeButton').addEventListener('click',()=>{if(activeChat()?.messages.length){activeChatId=null;render();}closeSidebar();});
 applyPreferences();
-$('#entryForm').addEventListener('submit', event => {
+function openEntryScreen(){ $('#appShell').hidden=true; $('#entryScreen').hidden=false; }
+function setAuthMode(mode){
+  authMode=mode;
+  $('#authSubmit').innerHTML=mode==='signup'?'Create account <span>→</span>':'Sign in to Nexora <span>→</span>';
+  $('#authModeButton').textContent=mode==='signup'?'Already have an account? Sign in':'New to Nexora? Create an account';
+  $('#entryName').required=mode==='signup';
+  $('#entryName').parentElement.querySelector('label[for="entryName"]').hidden=mode!=='signup';
+  $('#entryName').hidden=mode!=='signup';
+  $('#entryPassword').autocomplete=mode==='signup'?'new-password':'current-password';
+  $('#authMessage').textContent='';
+}
+$('#authModeButton').addEventListener('click',()=>setAuthMode(authMode==='signin'?'signup':'signin'));
+async function initializeAuth(){
+  try{
+    const response=await fetch('/api/config'); supabaseConfig=await response.json();
+    if(!supabaseConfig.supabase_configured || !window.supabase?.createClient) return;
+    supabaseClient=window.supabase.createClient(supabaseConfig.supabase_url,supabaseConfig.supabase_publishable_key);
+    const result=await supabaseClient.auth.getSession(); authSession=result.data.session;
+    if(authSession){
+      const user=authSession.user;
+      startWorkspace({name:user.user_metadata?.name || user.email?.split('@')[0] || 'Nexora member',email:user.email});
+      $('#profileStatus').textContent='Signed in';
+    }
+  }catch(error){console.error('Nexora authentication initialization failed',error);}
+}
+$('#entryForm').addEventListener('submit', async event => {
   event.preventDefault();
-  const name = $('#entryName').value.trim();
-  const email = $('#entryEmail').value.trim();
-  if(!name || !email) return;
-  startWorkspace({name, email});
+  if(!supabaseClient){$('#authMessage').textContent='Account service is not configured yet. Please try again later.';return;}
+  const name=$('#entryName').value.trim(),email=$('#entryEmail').value.trim(),password=$('#entryPassword').value;
+  $('#authSubmit').disabled=true;$('#authMessage').textContent=authMode==='signup'?'Creating your account…':'Signing in…';
+  try{
+    if(authMode==='signup'){
+      const result=await supabaseClient.auth.signUp({email,password,options:{data:{name}}});
+      if(result.error)throw result.error;
+      if(!result.data.session){$('#authMessage').textContent='Account created. Check your email to confirm it, then sign in.';setAuthMode('signin');return;}
+      authSession=result.data.session;startWorkspace({name,email});
+    }else{
+      const result=await supabaseClient.auth.signInWithPassword({email,password});
+      if(result.error)throw result.error;
+      authSession=result.data.session;startWorkspace({name:result.data.user.user_metadata?.name || email.split('@')[0],email});
+    }
+    $('#profileStatus').textContent='Signed in';$('#entryPassword').value='';
+  }catch(error){$('#authMessage').textContent=error.message||'Could not sign in. Please try again.';}
+  finally{$('#authSubmit').disabled=false;}
+});
+async function loadProviderSettings(){
+  const status=$('#providerStatus');if(!authSession){status.textContent='Sign in to configure your provider.';return;}
+  try{
+    const r=await fetch('/api/provider',{headers:{Authorization:'Bearer '+authSession.access_token}});
+    const data=await r.json();if(!r.ok)throw new Error(data.detail||'Could not load provider settings.');
+    if(data.configured){$('#providerSelect').value=data.provider;$('#providerModel').value=data.model;$('#providerApiKey').value='';$('#providerApiKey').placeholder='Saved securely · enter a new key to replace';status.textContent=data.provider+' is connected · '+data.model+'. Your API key is encrypted on the server.';}
+    else status.textContent='No provider connected yet. Add your own API key to start chatting.';
+    $('#baseUrlField').hidden=$('#providerSelect').value!=='openai_compatible';
+  }catch(error){status.textContent=error.message;}
+}
+$('#providerSelect').addEventListener('change',()=>{$('#baseUrlField').hidden=$('#providerSelect').value!=='openai_compatible';const defaults={gemini:'gemini-2.5-flash',openai:'gpt-4.1-mini',anthropic:'claude-3-5-sonnet-latest',openai_compatible:''};$('#providerModel').value=defaults[$('#providerSelect').value]||'';});
+$('#saveProvider').addEventListener('click',async()=>{
+  if(!authSession){$('#providerStatus').textContent='Sign in first.';return;}
+  const payload={provider:$('#providerSelect').value,model:$('#providerModel').value.trim(),api_key:$('#providerApiKey').value.trim(),base_url:$('#providerBaseUrl').value.trim()||null};
+  if(!payload.api_key){$('#providerStatus').textContent='Enter your API key. Existing saved keys are never shown.';return;}
+  const button=$('#saveProvider');button.disabled=true;$('#providerStatus').textContent='Saving encrypted credentials…';
+  try{const r=await fetch('/api/provider',{method:'PUT',headers:{'Content-Type':'application/json',Authorization:'Bearer '+authSession.access_token},body:JSON.stringify(payload)});const data=await r.json();if(!r.ok)throw new Error(data.detail||'Could not save provider.');
+    $('#providerApiKey').value='';$('#providerApiKey').placeholder='Saved securely · enter a new key to replace';$('#providerStatus').textContent=data.provider+' connected. Your key is encrypted and stored securely.';showToast('AI provider saved.');
+  }catch(error){$('#providerStatus').textContent=error.message;}finally{button.disabled=false;}
+});
+$('#removeProvider').addEventListener('click',async()=>{
+  if(!authSession)return; if(!confirm('Remove your saved AI provider and encrypted API key?'))return;
+  try{const r=await fetch('/api/provider',{method:'DELETE',headers:{Authorization:'Bearer '+authSession.access_token}});const data=await r.json();if(!r.ok)throw new Error(data.detail||'Could not remove provider.');$('#providerApiKey').value='';$('#providerStatus').textContent='Saved provider removed.';}
+  catch(error){$('#providerStatus').textContent=error.message;}
+});
+$('#exploreButton').addEventListener('click', () => startWorkspace(null));
+$('#profileMenu').addEventListener('click', async () => {
+  if(!window.confirm('Sign out of Nexora? Your conversations on this device will remain.')) return;
+  if(supabaseClient) await supabaseClient.auth.signOut();
+  authSession=null;profile=null;localStorage.removeItem(PROFILE_KEY);openEntryScreen();$('#entryForm').reset();setAuthMode('signin');
 });
 $('#exploreButton').addEventListener('click', () => startWorkspace(null));
 $('#profileMenu').addEventListener('click', () => {
@@ -176,3 +250,5 @@ $('#profileMenu').addEventListener('click', () => {
   $('#entryForm').reset();
 });
 if(profile) startWorkspace(profile);
+setAuthMode('signin');
+initializeAuth();
