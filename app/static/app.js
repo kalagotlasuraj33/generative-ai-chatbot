@@ -1,5 +1,6 @@
 const STORAGE_KEY = 'nexora-ai-chat-v1';
 const SETTINGS_KEY = 'nexora-ai-preferences-v1';
+const PROFILE_KEY = 'nexora-ai-local-profile-v1';
 const $ = (selector) => document.querySelector(selector);
 const ui = {
   sidebar: $('#sidebar'), backdrop: $('#sidebarBackdrop'), list: $('#conversationList'),
@@ -12,10 +13,15 @@ let activeChatId = chats[0]?.id ?? null;
 let sending = false;
 let toastTimer;
 let preferences = loadPreferences();
+let profile = loadProfile();
 
 function loadChats() {
   try { const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); return Array.isArray(data) ? data.filter(c => c && typeof c.id === 'string' && Array.isArray(c.messages)) : []; }
   catch { return []; }
+}
+function loadProfile() {
+  try { const value = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null'); return value && typeof value.name === 'string' ? value : null; }
+  catch { return null; }
 }
 function loadPreferences() {
   try { const value = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'); return {theme: value.theme === 'dark' ? 'dark' : 'light', accent: ['walnut','olive','ink'].includes(value.accent) ? value.accent : 'walnut'}; }
@@ -80,10 +86,17 @@ function renderSidebar() {
     item.addEventListener('click',()=>{activeChatId=chat.id;render();closeSidebar();}); ui.list.append(item);
   }
 }
+function updateGreeting() {
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  const name = profile?.name?.trim();
+  $('#greetingTitle').textContent = name ? `${greeting}, ${name}.` : `${greeting}.`;
+  $('#greetingDescription').textContent = name ? 'What would you like to work on today?' : 'Welcome to Nexora. What would you like to explore today?';
+}
 function render() {
   const chat=activeChat(); ui.title.textContent=chat?.title||'New conversation';
   ui.welcome.hidden=Boolean(chat?.messages.length); ui.messages.replaceChildren();
-  if(chat) chat.messages.forEach(m=>appendMessage(m.role,m.content)); renderSidebar();
+  if(chat) chat.messages.forEach(m=>appendMessage(m.role,m.content)); renderSidebar(); updateGreeting();
 }
 function newChat() {
   const chat={id:crypto.randomUUID(),title:'New conversation',updatedAt:Date.now(),messages:[]};
@@ -98,6 +111,17 @@ function deleteChat(id) {
   const chat=chats.find(c=>c.id===id); if(!chat||!window.confirm(`Delete "${chat.title}"? This cannot be undone.`))return;
   chats=chats.filter(c=>c.id!==id); if(activeChatId===id)activeChatId=chats[0]?.id??null;
   saveChats();if(!activeChatId)newChat();else render();
+}
+function startWorkspace(nextProfile) {
+  profile = nextProfile;
+  if(profile) localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+  $('#entryScreen').hidden = true; $('#appShell').hidden = false;
+  const displayName = profile?.name || 'Guest';
+  $('#profileName').textContent = displayName;
+  $('#profileAvatar').textContent = displayName.charAt(0).toUpperCase();
+  $('#profileStatus').textContent = profile ? 'Personal workspace' : 'Exploring as guest';
+  updateGreeting();
+  if(!activeChatId) newChat(); else render();
 }
 function closeSidebar(){ui.sidebar.classList.remove('open');ui.backdrop.classList.remove('visible');}
 function openSettings(){ui.settings.hidden=false;applyPreferences();$('#closeSettings').focus();}
@@ -136,4 +160,19 @@ document.querySelectorAll('.accent-choice').forEach(button=>button.addEventListe
 document.querySelectorAll('[data-prompt]').forEach(button=>button.addEventListener('click',()=>sendMessage(button.dataset.prompt)));
 document.querySelectorAll('[data-static-tab]').forEach(button=>button.addEventListener('click',()=>showToast('More personalization options are coming soon.')));
 $('#homeButton').addEventListener('click',()=>{if(activeChat()?.messages.length){activeChatId=null;render();}closeSidebar();});
-applyPreferences();if(!activeChatId)newChat();else render();
+applyPreferences();
+$('#entryForm').addEventListener('submit', event => {
+  event.preventDefault();
+  const name = $('#entryName').value.trim();
+  const email = $('#entryEmail').value.trim();
+  if(!name || !email) return;
+  startWorkspace({name, email});
+});
+$('#exploreButton').addEventListener('click', () => startWorkspace(null));
+$('#profileMenu').addEventListener('click', () => {
+  if(!window.confirm('Sign out of this local profile? Your saved chats on this device will remain.')) return;
+  localStorage.removeItem(PROFILE_KEY); profile = null;
+  $('#appShell').hidden = true; $('#entryScreen').hidden = false;
+  $('#entryForm').reset();
+});
+if(profile) startWorkspace(profile);
