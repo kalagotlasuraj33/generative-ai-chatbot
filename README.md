@@ -1,70 +1,70 @@
 # Nexora AI Chat
 
-A polished, responsive AI chat application built with **FastAPI**, **Google's Gemini API**, and vanilla **HTML, CSS, and JavaScript**. Project 1 in the Generative AI learning path.
+A responsive multi-provider AI workspace built with **FastAPI**, **Supabase Auth**, encrypted server-side credential storage, and vanilla **HTML, CSS, and JavaScript**.
 
 ## Features
-- Gemini-powered chat with recent-message context
-- Separate conversations saved in this browser
-- Create, rename, switch between, and delete chats
-- Responsive interface, suggested prompts, typing indicator, and error states
-- API key remains on the server; it is never sent to the browser
-- Request validation, bounded history, health endpoint, and interactive API docs
-
-> Chat history is stored in browser local storage only. It is not synchronized between devices or stored in a server database in this first version.
+- Supabase email/password sign-up, sign-in, persistent sessions, and sign-out
+- Bring your own API key: Google Gemini, OpenAI, Anthropic Claude, or another OpenAI-compatible endpoint
+- API keys are encrypted with Fernet before storage and are never returned to the browser
+- Provider selection and encrypted credentials persist with the user's Supabase account
+- Multiple conversations, browser-local chat history, theme/accent preferences, and responsive UI
+- Backend verifies Supabase access tokens before reading or changing account credentials
 
 ## Architecture
-Browser (HTML/CSS/JavaScript) → FastAPI → Google Gen AI Python SDK → Gemini Developer API
+Browser (Supabase Auth JS) → FastAPI (validates Supabase session) → encrypted credential row in Supabase Postgres → selected provider API.
 
-## Requirements
-- Python 3.10+
-- Gemini API key from [Google AI Studio](https://aistudio.google.com/app/apikey)
+The Supabase service-role secret and encryption key are backend-only. The browser receives only the Supabase publishable key.
 
-## Run in GitHub Codespaces
-1. Create and activate a virtual environment:
+## Required environment variables
+| Variable | Purpose |
+|---|---|
+| `SUPABASE_URL` | Nexora Supabase project URL |
+| `SUPABASE_PUBLISHABLE_KEY` | Public Supabase publishable key used by the browser |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only Supabase secret key for database access |
+| `NEXORA_CREDENTIAL_ENCRYPTION_KEY` | Server-only Fernet key used to encrypt saved provider API keys |
+
+Optional legacy Gemini variables remain in `.env.example`, but authenticated chat uses the provider configured by each user.
+
+## GitHub Codespaces setup
+1. Pull the latest `main` branch and install dependencies:
    ```bash
-   python -m venv .venv
-   source .venv/bin/activate
+   git pull --ff-only origin main
+   python -m pip install -r requirements.txt
    ```
-2. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-3. Create your local environment file:
-   ```bash
-   cp .env.example .env
-   ```
-4. Add your Gemini API key to `.env`. **Never commit this file or paste the key into source code.**
-5. Start the app:
+2. Add these as **Codespaces secrets** in GitHub repository Settings → Secrets and variables → Codespaces:
+   - `SUPABASE_SERVICE_ROLE_KEY` — your Supabase server-side secret key
+   - `NEXORA_CREDENTIAL_ENCRYPTION_KEY` — a Fernet key generated for this deployment
+3. Add these as Codespaces environment variables (or local `.env` values):
+   - `SUPABASE_URL=https://xfubbfyzrhbrvekhmpht.supabase.co`
+   - `SUPABASE_PUBLISHABLE_KEY` — the project's publishable key
+4. Restart the Codespace after changing secrets so the environment is refreshed.
+5. Run:
    ```bash
    uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
    ```
-6. Open forwarded port 8000 in the Codespaces Ports tab. API documentation is at `/docs`.
+6. Open forwarded port 8000. Sign up with an email/password, then open Settings → AI provider and save your own provider/model/API key.
 
-## Environment variables
-| Variable | Default | Purpose |
-|---|---|---|
-| `GEMINI_API_KEY` | — | Required Gemini Developer API key |
-| `GEMINI_MODEL` | `gemini-2.5-flash` | Model identifier |
-| `APP_ENVIRONMENT` | `development` | Environment label |
+Never commit `.env`, service secrets, encryption keys, or provider API keys. Do not change the encryption key after users have saved credentials unless you first decrypt and re-encrypt every stored key; otherwise existing credentials cannot be recovered.
+
+## Supabase Auth
+Email/password authentication is managed by Supabase Auth. If email confirmation is enabled in the Supabase dashboard, new users must confirm their email before their first sign-in. Keep confirmation enabled for public production deployments and configure a trusted email provider.
+
+The table migration is in `supabase/migrations/202612020001_user_ai_credentials.sql`. Row-level security is enabled and direct access by anon/authenticated roles is revoked. Only the backend service role accesses the table; stored API keys are Fernet-encrypted before insertion.
 
 ## API
-- `GET /api/health`: reports app status and whether an API key is configured; never returns the key.
-- `POST /api/chat`: accepts `{"messages":[{"role":"user","content":"Hello"}]}` and returns `{"reply":"...","model":"gemini-2.5-flash"}`.
+- `GET /api/config`: returns only the Supabase URL and publishable key.
+- `GET /api/health`: basic app health.
+- `GET /api/provider`: returns provider/model metadata, never the saved API key.
+- `PUT /api/provider`: validates and stores an encrypted provider key.
+- `DELETE /api/provider`: removes the saved provider key.
+- `POST /api/chat`: requires a valid Supabase bearer token and uses the user's saved provider.
 
-The API accepts up to 20 recent messages, with a 12,000-character limit per message. The latest message must be from the user.
+Supported providers: `gemini`, `openai`, `anthropic`, and `openai_compatible`. For custom compatible APIs, use an HTTPS base URL.
 
 ## Tests
 ```bash
-pip install pytest httpx
+python -m pip install pytest
 pytest -q
 ```
 
-## Deployment
-Deploy to a Python-compatible host (such as Render, Railway, or a container platform). Configure `GEMINI_API_KEY` in the host's secret/environment settings and run:
-```bash
-uvicorn app.main:app --host 0.0.0.0 --port $PORT
-```
-Do not upload `.env`. Before a public production launch, add authentication, persistent database-backed chat storage, per-user rate limiting, and monitoring.
-
-## Learning outcomes
-This project demonstrates the core Generative AI app pattern: browser UI, backend API, model SDK, system instructions, conversation context, secret management, validation, and deployment. The next project can build on this foundation for voice input/output and an AI calling agent.
+Before public production launch, add rate limiting/quotas, audit logging, robust provider-key validation, CSRF/CSP/security headers, and persistent server-side conversation storage.
