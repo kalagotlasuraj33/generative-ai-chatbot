@@ -11,6 +11,10 @@ class Settings(BaseSettings):
     max_history_messages: int = 20
     max_output_tokens: int = 2048
     temperature: float = 0.7
+    supabase_url: str | None = None
+    supabase_publishable_key: str | None = None
+    supabase_service_role_key: str | None = None
+    nexora_credential_encryption_key: str | None = None
 
     model_config = SettingsConfigDict(
         env_file=".env",
