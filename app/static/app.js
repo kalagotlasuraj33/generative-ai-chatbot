@@ -176,8 +176,20 @@ function setAuthMode(mode){
   $('#entryName').hidden=mode!=='signup';
   $('#entryPassword').autocomplete=mode==='signup'?'new-password':'current-password';
   $('#authMessage').textContent='';
+  $('#resendVerification').hidden=true;
 }
 $('#authModeButton').addEventListener('click',()=>setAuthMode(authMode==='signin'?'signup':'signin'));
+$('#resendVerification').addEventListener('click',async()=>{
+  const email=$('#entryEmail').value.trim();
+  if(!email){$('#authMessage').textContent='Enter your email address first.';return;}
+  const button=$('#resendVerification');button.disabled=true;$('#authMessage').textContent='Sending a new verification email…';
+  try{
+    const {error}=await supabaseClient.auth.resend({type:'signup',email,options:{emailRedirectTo:window.location.origin}});
+    if(error)throw error;
+    $('#authMessage').textContent='A new verification email has been sent. Check your Gmail inbox and spam folder.';
+  }catch(error){$('#authMessage').textContent=error.message||'Could not resend the email. Please try again.';}
+  finally{button.disabled=false;}
+});
 async function initializeAuth(){
   try{
     const response=await fetch('/api/config'); supabaseConfig=await response.json();
@@ -198,9 +210,9 @@ $('#entryForm').addEventListener('submit', async event => {
   $('#authSubmit').disabled=true;$('#authMessage').textContent=authMode==='signup'?'Creating your account…':'Signing in…';
   try{
     if(authMode==='signup'){
-      const result=await supabaseClient.auth.signUp({email,password,options:{data:{name}}});
+      const result=await supabaseClient.auth.signUp({email,password,options:{data:{name},emailRedirectTo:window.location.origin}});
       if(result.error)throw result.error;
-      if(!result.data.session){$('#authMessage').textContent='Account created. Check your email to confirm it, then sign in.';setAuthMode('signin');return;}
+      if(!result.data.session){setAuthMode('signin');$('#entryEmail').value=email;$('#authMessage').textContent='Verification email sent to '+email+'. Open Gmail and click “Verify your email” before signing in.';$('#resendVerification').hidden=false;return;}
       authSession=result.data.session;startWorkspace({name,email});
     }else{
       const result=await supabaseClient.auth.signInWithPassword({email,password});
@@ -208,7 +220,7 @@ $('#entryForm').addEventListener('submit', async event => {
       authSession=result.data.session;startWorkspace({name:result.data.user.user_metadata?.name || email.split('@')[0],email});
     }
     $('#profileStatus').textContent='Signed in';$('#entryPassword').value='';
-  }catch(error){$('#authMessage').textContent=error.message||'Could not sign in. Please try again.';}
+  }catch(error){const message=error.message||'Could not sign in. Please try again.';$('#authMessage').textContent=/email not confirmed/i.test(message)?'Please verify your email first. Check your Gmail inbox or resend the verification email below.':message;$('#resendVerification').hidden=!/email not confirmed/i.test(message);}
   finally{$('#authSubmit').disabled=false;}
 });
 async function loadProviderSettings(){
