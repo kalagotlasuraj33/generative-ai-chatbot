@@ -20,11 +20,15 @@
       <input id="entryName" name="name" type="text" maxlength="40" placeholder="How should we call you?" autocomplete="name" required>
       <label for="entryEmail">Email address</label>
       <input id="entryEmail" name="email" type="email" placeholder="you@example.com" autocomplete="email" required>
-      <button class="entry-submit" type="submit">Continue to Nexora <span>→</span></button>
+      <label for="entryPassword">Password</label>
+      <input id="entryPassword" name="password" type="password" minlength="8" placeholder="At least 8 characters" autocomplete="current-password" required>
+      <p id="authMessage" class="auth-message" role="status"></p>
+      <button class="entry-submit" id="authSubmit" type="submit">Sign in to Nexora <span>→</span></button>
+      <button class="auth-mode-button" id="authModeButton" type="button">New to Nexora? Create an account</button>
     </form>
     <div class="entry-divider"><span>OR</span></div>
     <button class="guest-button" id="exploreButton" type="button">Explore Nexora without signing in</button>
-    <p class="entry-footnote">You can explore first and set up your profile later.</p>
+    <p class="entry-footnote">Your account keeps your provider settings secure between visits.</p>
   </div>
   <div class="entry-bottom">NEXORA AI <span>·</span> MADE FOR CURIOUS MINDS</div>
 </section>
@@ -84,6 +88,7 @@
       <div class="settings-content">
         <div class="settings-group"><h3>Appearance</h3><p>Choose how Nexora looks on this device.</p><label class="setting-row" for="themeSelect"><span><strong>Theme</strong><small>Switch between light and dark mode</small></span><select id="themeSelect"><option value="light">Light</option><option value="dark">Dark</option></select></label></div>
         <div class="settings-group"><h3>Accent colour</h3><p>A subtle detail to make the workspace yours.</p><div class="accent-options"><button class="accent-choice selected" data-accent="walnut" type="button"><span class="accent-swatch walnut"></span> Walnut</button><button class="accent-choice" data-accent="olive" type="button"><span class="accent-swatch olive"></span> Olive</button><button class="accent-choice" data-accent="ink" type="button"><span class="accent-swatch ink"></span> Ink</button></div></div>
+        <div class="settings-group provider-settings"><h3>AI provider</h3><p>Connect your own API key. Nexora encrypts it on the server and never displays it again.</p><label class="provider-field">Provider<select id="providerSelect"><option value="gemini">Google Gemini</option><option value="openai">OpenAI</option><option value="anthropic">Anthropic Claude</option><option value="openai_compatible">Other OpenAI-compatible API</option></select></label><label class="provider-field">Model<input id="providerModel" type="text" placeholder="e.g. gemini-2.5-flash"></label><label class="provider-field" id="baseUrlField" hidden>API base URL<input id="providerBaseUrl" type="url" placeholder="https://api.example.com/v1"></label><label class="provider-field">API key<input id="providerApiKey" type="password" autocomplete="off" placeholder="Paste your provider API key"></label><div class="provider-actions"><button id="saveProvider" type="button">Save provider</button><button id="removeProvider" type="button">Remove</button></div><p id="providerStatus" class="provider-status" role="status">Sign in to configure your provider.</p></div>
         <div class="settings-group"><h3>Keyboard shortcuts</h3><div class="shortcut-row"><span>New conversation</span><kbd>Ctrl K</kbd></div><div class="shortcut-row"><span>Send message</span><kbd>Enter</kbd></div><div class="shortcut-row"><span>New line</span><kbd>Shift Enter</kbd></div></div>
       </div>
     </div>
@@ -91,6 +96,7 @@
   </section>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/static/app.js" defer></script>
 </body>
 </html>
