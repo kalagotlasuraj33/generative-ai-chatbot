@@ -62,3 +62,5 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helveti
 .provider-status{font-size:11px;color:var(--muted);margin:10px 0 0}
 
 .auth-message{line-height:1.5}.auth-mode-button:disabled{opacity:.55;cursor:wait}
+
+.entry-form select{height:46px;border:1px solid #ded8ce;border-radius:5px;background:#fff;padding:0 13px;font-size:14px;color:#29251f;outline:none}.entry-form select:focus{border-color:#80634d}#entryCustomFields{display:flex;flex-direction:column;gap:9px}#entryCustomFields[hidden]{display:none}
