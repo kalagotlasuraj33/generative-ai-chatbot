@@ -17,7 +17,19 @@ class ChatMessage(BaseModel):
 
 
 class ChatRequest(BaseModel):
+    provider: Literal["gemini", "openai", "anthropic", "openai_compatible"]
+    model: str = Field(min_length=1, max_length=120)
+    api_key: str = Field(min_length=1, max_length=500)
+    base_url: str | None = None
     messages: list[ChatMessage] = Field(min_length=1, max_length=20)
+
+    @field_validator("api_key")
+    @classmethod
+    def api_key_must_not_be_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("API key cannot be blank.")
+        return value
 
     @field_validator("messages")
     @classmethod
