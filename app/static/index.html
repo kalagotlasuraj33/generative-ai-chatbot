@@ -6,13 +6,29 @@
   <meta name="theme-color" content="#f6f4ef">
   <meta name="description" content="Nexora AI Chat — a thoughtful workspace for learning, building, and getting things done.">
   <title>Nexora AI</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
-<div class="app-shell">
+<section class="entry-screen" id="entryScreen">
+  <div class="entry-brand"><div class="brand-mark">n.</div><span>nexora</span></div>
+  <div class="entry-content">
+    <p class="entry-eyebrow">A SPACE TO THINK</p>
+    <h1>Your thoughts<br>have room <em>to grow.</em></h1>
+    <p class="entry-description">A calm, considered workspace for questions, ideas and the things you want to make happen.</p>
+    <form class="entry-form" id="entryForm">
+      <label for="entryName">Your name</label>
+      <input id="entryName" name="name" type="text" maxlength="40" placeholder="How should we call you?" autocomplete="name" required>
+      <label for="entryEmail">Email address</label>
+      <input id="entryEmail" name="email" type="email" placeholder="you@example.com" autocomplete="email" required>
+      <button class="entry-submit" type="submit">Continue to Nexora <span>→</span></button>
+    </form>
+    <div class="entry-divider"><span>OR</span></div>
+    <button class="guest-button" id="exploreButton" type="button">Explore Nexora without signing in</button>
+    <p class="entry-footnote">You can explore first and set up your profile later.</p>
+  </div>
+  <div class="entry-bottom">NEXORA AI <span>·</span> MADE FOR CURIOUS MINDS</div>
+</section>
+<div class="app-shell" id="appShell" hidden>
   <aside class="sidebar" id="sidebar">
     <div class="brand-row">
       <div class="brand-mark">n.</div>
@@ -28,7 +44,7 @@
       <button class="nav-item settings-nav" id="settingsButton"><span class="nav-icon">⚙</span> Settings</button>
     </nav>
     <div class="sidebar-note"><span class="note-mark">✳</span><div><strong>A little space for big ideas.</strong><small>Make room for your next thought.</small></div></div>
-    <div class="sidebar-bottom"><div class="profile-avatar">S</div><div class="profile-copy"><strong>Suraj</strong><span>Personal workspace</span></div><span class="profile-menu">•••</span></div>
+    <div class="sidebar-bottom"><div class="profile-avatar" id="profileAvatar">G</div><div class="profile-copy"><strong id="profileName">Guest</strong><span id="profileStatus">Exploring Nexora</span></div><button class="profile-menu" id="profileMenu" type="button" title="Sign out">•••</button></div>
   </aside>
   <main class="main-panel">
     <header class="topbar">
@@ -38,8 +54,8 @@
     <section class="chat-scroll-area" id="chatScrollArea">
       <div class="welcome-screen" id="welcomeScreen">
         <div class="welcome-kicker">WELCOME TO YOUR WORKSPACE</div>
-        <h1>Good ideas begin<br>with a <em>good question.</em></h1>
-        <p class="welcome-description">A thoughtful place to explore ideas, solve problems and turn what’s on your mind into something useful.</p>
+        <h1 id="greetingTitle">Good morning.</h1>
+        <p class="welcome-description" id="greetingDescription">What would you like to work on today?</p>
         <div class="suggestion-grid">
           <button class="suggestion-card" data-prompt="Explain generative AI in simple words with real-world examples."><span class="suggestion-icon">↗</span><span><strong>Learn something</strong><small>Make a complex idea feel simple</small></span></button>
           <button class="suggestion-card" data-prompt="Help me plan and build a useful Python project step by step."><span class="suggestion-icon">⌘</span><span><strong>Build a project</strong><small>Take an idea from plan to practice</small></span></button>
