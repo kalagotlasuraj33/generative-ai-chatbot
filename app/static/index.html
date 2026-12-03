@@ -47,7 +47,7 @@
       <div class="brand-copy"><span class="brand-name">nexora</span><span class="brand-subtitle">A space to think</span></div>
       <button class="icon-button sidebar-close" id="closeSidebar" aria-label="Close sidebar">×</button>
     </div>
-    <button class="new-chat-button" id="newChatButton"><span class="plus-icon">＋</span> New chat <kbd>Ctrl K</kbd></button>
+    <button class="new-chat-button" id="newChatButton"><span class="plus-icon">＋</span> New chat</button>
     <div class="sidebar-section-label">WORKSPACE</div>
     <nav class="sidebar-nav" aria-label="Main navigation">
       <button class="nav-item active" id="homeButton"><span class="nav-icon">⌂</span> Home</button>
@@ -55,7 +55,7 @@
       <div class="conversation-list" id="conversationList" aria-label="Conversation history"></div>
       <button class="nav-item settings-nav" id="settingsButton"><span class="nav-icon">⚙</span> Settings</button>
     </nav>
-    <div class="sidebar-note"><span class="note-mark">✳</span><div><strong>A little space for big ideas.</strong><small>Make room for your next thought.</small></div></div>
+    
     <div class="sidebar-bottom"><div class="profile-avatar" id="profileAvatar">N</div><div class="profile-copy"><strong id="profileName">Nexora user</strong><span id="profileStatus">Personal workspace</span></div><button class="profile-menu" id="profileMenu" type="button" title="Settings">•••</button></div>
   </aside>
   <main class="main-panel">
@@ -74,14 +74,14 @@
           <button class="suggestion-card" data-prompt="Give me five creative startup ideas that use AI to solve real problems."><span class="suggestion-icon">✳</span><span><strong>Explore ideas</strong><small>Find a fresh way to look at things</small></span></button>
           <button class="suggestion-card" data-prompt="Review this goal and create a practical action plan with milestones."><span class="suggestion-icon">☷</span><span><strong>Make a plan</strong><small>Bring a little clarity to your next step</small></span></button>
         </div>
-        <div class="welcome-footnote"><span></span> YOUR EVERYDAY THINKING PARTNER</div>
+        
       </div>
       <div class="messages" id="messages" aria-live="polite"></div>
     </section>
     <footer class="composer-area">
       <form class="composer" id="chatForm">
         <textarea id="messageInput" rows="1" maxlength="12000" placeholder="Ask Nexora anything..." aria-label="Message Nexora" required></textarea>
-        <div class="composer-bottom"><span class="composer-hint"><kbd>Enter</kbd> to send <span>·</span> <kbd>Shift + Enter</kbd> for a new line</span><button class="send-button" id="sendButton" type="submit" aria-label="Send message">↑</button></div>
+        <div class="composer-bottom"><span class="composer-hint" aria-hidden="true"></span><button class="send-button" id="sendButton" type="submit" aria-label="Send message">↑</button></div>
       </form>
       <p class="disclaimer">Nexora may make mistakes. Check important information.</p>
     </footer>
