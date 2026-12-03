@@ -69,7 +69,17 @@ function appendMessage(role,content) {
   const body=document.createElement('div'); body.className='message-body';
   const meta=document.createElement('div'); meta.className='message-meta'; meta.textContent=role==='assistant'?'Nexora':'You';
   const bubble=document.createElement('div'); bubble.className='message-bubble'; bubble.innerHTML=formatMessage(content);
-  body.append(meta,bubble); row.append(avatar,body); ui.messages.append(row); ui.scroll.scrollTop=ui.scroll.scrollHeight;
+  bubble.querySelectorAll('pre').forEach(pre=>{const code=pre.querySelector('code');const copy=document.createElement('button');copy.type='button';copy.className='code-copy-button';copy.textContent='Copy code';copy.addEventListener('click',()=>copyText(code?.textContent||'',copy));pre.append(copy);});
+  body.append(meta,bubble);
+  if(role==='assistant'){const actions=document.createElement('div');actions.className='message-actions';const copy=document.createElement('button');copy.type='button';copy.className='message-action';copy.textContent='Copy response';copy.addEventListener('click',()=>copyText(content,copy));actions.append(copy);body.append(actions);}
+  row.append(avatar,body); ui.messages.append(row); ui.scroll.scrollTop=ui.scroll.scrollHeight;
+}
+async function copyText(value, button) {
+  try {
+    await navigator.clipboard.writeText(value);
+    const original=button.textContent; button.textContent='Copied'; button.classList.add('copied');
+    setTimeout(()=>{button.textContent=original;button.classList.remove('copied');},1400);
+  } catch { showToast('Clipboard access is unavailable in this browser.'); }
 }
 function showTyping() {
   const row=document.createElement('article'); row.className='message assistant'; row.id='typingMessage';
